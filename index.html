@@ -3,12 +3,34 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Карта GeroCraft</title>
-<style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#14161c;color:#ddd;font:18px system-ui,sans-serif}</style>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#14161c;color:#ddd;font:18px/1.5 system-ui,sans-serif;text-align:center}div{padding:20px;max-width:460px}</style>
 </head><body><div id="t">Открываю карту…</div>
 <script>
-fetch("url.txt?" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : "").then(u => {
-  u = u.trim();
-  if (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u)) location.replace(u + "/" + location.hash);
-  else throw 0;
-}).catch(() => { document.getElementById("t").textContent = "Карта сейчас недоступна, попробуй через минуту."; });
+// url.txt — текущий адрес туннеля. Сначала проверяем, что карта отвечает (картинкой: чужой сайт иначе не спросить), потом открываем.
+const say = s => document.getElementById("t").textContent = s;
+let tries = 0;
+function alive(u) {
+  return new Promise((ok, no) => {
+    const i = new Image(), t = setTimeout(() => { i.src = ""; no(); }, 12000);
+    i.onload = () => { clearTimeout(t); ok(); };
+    i.onerror = () => { clearTimeout(t); no(); };
+    i.src = u + "/geromap/ping.png?" + Date.now();
+  });
+}
+async function go() {
+  try {
+    const r = await fetch("url.txt?" + Date.now(), {cache: "no-store"});
+    const u = r.ok ? (await r.text()).trim() : "";
+    if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u)) throw 0;
+    await alive(u);
+    location.replace(u + "/" + location.hash);
+  } catch (e) {
+    tries++;
+    say(navigator.onLine === false ? "Нет интернета. Карта откроется сама, когда он появится."
+      : tries < 2 ? "Открываю карту…"
+      : "Карта сейчас не отвечает: сервер перезапускается или у него пропала связь. Пробую снова, страницу закрывать не нужно.");
+    setTimeout(go, 4000);
+  }
+}
+go();
 </script></body></html>
