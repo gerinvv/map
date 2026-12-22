@@ -47,6 +47,8 @@ async function go() {
   try {
     const u = await address();
     await alive(u);
+    // встроить себя карта разрешает только https-странице; пока сертификата нет, просто переходим
+    if (location.protocol !== "https:") return location.replace(u + "/" + location.hash);
     open(u);
     setInterval(moved, 60000);
   } catch (e) {
